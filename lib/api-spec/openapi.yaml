@@ -3,20 +3,26 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Portal MUSCAB II DPC PERADI SAI Medan API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: peserta
+    description: Manajemen peserta MUSCAB
+  - name: admin
+    description: Panel admin multi-role
+  - name: stats
+    description: Statistik dan ringkasan
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,286 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── PUBLIC ENDPOINTS ───────────────────────────────────────────────────────
+
+  /peserta/cek:
+    get:
+      operationId: cekPeserta
+      tags: [peserta]
+      summary: Cek status pendaftaran berdasarkan NIA atau HP
+      parameters:
+        - name: nia
+          in: query
+          schema: { type: string }
+        - name: hp
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Status peserta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CekPesertaResult"
+        "404":
+          description: Tidak ditemukan
+
+  /peserta/daftar:
+    post:
+      operationId: daftarPeserta
+      tags: [peserta]
+      summary: Pendaftaran peserta baru (multipart/form-data)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/DaftarPesertaInput"
+      responses:
+        "201":
+          description: Berhasil didaftarkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Peserta"
+        "400":
+          description: Data tidak valid
+        "409":
+          description: NIA sudah terdaftar
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Statistik publik (calon peserta, terverifikasi)
+      responses:
+        "200":
+          description: Statistik
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
+  # ─── ADMIN AUTH ─────────────────────────────────────────────────────────────
+
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Login admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          description: Kredensial salah
+
+  /admin/logout:
+    post:
+      operationId: adminLogout
+      tags: [admin]
+      summary: Logout admin
+      responses:
+        "200":
+          description: Logout berhasil
+
+  /admin/me:
+    get:
+      operationId: getAdminMe
+      tags: [admin]
+      summary: Data admin yang sedang login
+      responses:
+        "200":
+          description: Data admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          description: Belum login
+
+  # ─── ADMIN PESERTA ───────────────────────────────────────────────────────────
+
+  /admin/peserta:
+    get:
+      operationId: listPeserta
+      tags: [admin]
+      summary: Daftar semua peserta (admin)
+      parameters:
+        - name: statusBayar
+          in: query
+          schema:
+            type: string
+            enum: [menunggu, terverifikasi, ditolak]
+        - name: statusNia
+          in: query
+          schema:
+            type: string
+            enum: [pending, aktif, tidak_aktif]
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: hadir
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: Daftar peserta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Peserta"
+        "401":
+          description: Tidak terautentikasi
+
+  /admin/peserta/{id}:
+    get:
+      operationId: getPeserta
+      tags: [admin]
+      summary: Detail peserta
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Detail peserta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Peserta"
+        "404":
+          description: Tidak ditemukan
+
+    patch:
+      operationId: updatePeserta
+      tags: [admin]
+      summary: Update data peserta (status NIA, status bayar, hadir, catatan)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PesertaUpdate"
+      responses:
+        "200":
+          description: Peserta diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Peserta"
+        "400":
+          description: Data tidak valid
+        "403":
+          description: Tidak punya akses
+        "404":
+          description: Tidak ditemukan
+
+    delete:
+      operationId: deletePeserta
+      tags: [admin]
+      summary: Hapus peserta (full_access saja)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Peserta dihapus
+        "403":
+          description: Tidak punya akses
+
+  # ─── ADMIN STATS ─────────────────────────────────────────────────────────────
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Statistik lengkap untuk admin (breakdown per status)
+      responses:
+        "200":
+          description: Statistik admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+        "401":
+          description: Tidak terautentikasi
+
+  # ─── ADMIN USERS (full_access saja) ─────────────────────────────────────────
+
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: [admin]
+      summary: Daftar admin users (full_access saja)
+      responses:
+        "200":
+          description: Daftar admin
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUser"
+        "403":
+          description: Tidak punya akses
+
+    post:
+      operationId: createAdminUser
+      tags: [admin]
+      summary: Tambah admin user baru (full_access saja)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUserInput"
+      responses:
+        "201":
+          description: Admin user dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "403":
+          description: Tidak punya akses
+
+  /admin/users/{id}:
+    delete:
+      operationId: deleteAdminUser
+      tags: [admin]
+      summary: Hapus admin user (full_access saja)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Dihapus
+        "403":
+          description: Tidak punya akses
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +317,119 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    Peserta:
+      type: object
+      required: [id, nama, nia, hp, email, statusNia, statusBayar, hadir, createdAt]
+      properties:
+        id:           { type: string }
+        nama:         { type: string }
+        nia:          { type: string }
+        alamat:       { type: ["string", "null"] }
+        hp:           { type: string }
+        email:        { type: string }
+        statusNia:
+          type: string
+          enum: [pending, aktif, tidak_aktif]
+        statusBayar:
+          type: string
+          enum: [menunggu, terverifikasi, ditolak]
+        hadir:        { type: boolean }
+        selfiePath:   { type: ["string", "null"] }
+        buktiPath:    { type: ["string", "null"] }
+        fotoKtaPath:  { type: ["string", "null"] }
+        catatanAdmin: { type: ["string", "null"] }
+        createdAt:    { type: string }
+        updatedAt:    { type: ["string", "null"] }
+
+    DaftarPesertaInput:
+      type: object
+      required: [nama, nia, hp, email]
+      properties:
+        nama:    { type: string }
+        nia:     { type: string }
+        alamat:  { type: string }
+        hp:      { type: string }
+        email:   { type: string }
+
+    CekPesertaResult:
+      type: object
+      required: [found]
+      properties:
+        found:      { type: boolean }
+        nama:       { type: ["string", "null"] }
+        nia:        { type: ["string", "null"] }
+        statusNia:  { type: ["string", "null"] }
+        statusBayar: { type: ["string", "null"] }
+        hadir:      { type: ["boolean", "null"] }
+
+    Stats:
+      type: object
+      required: [totalCalonPeserta, totalTerverifikasi, totalMenunggu]
+      properties:
+        totalCalonPeserta: { type: integer }
+        totalTerverifikasi: { type: integer }
+        totalMenunggu:     { type: integer }
+
+    AdminStats:
+      type: object
+      required: [total, terverifikasi, menunggu, ditolak, hadir, statusNia]
+      properties:
+        total:         { type: integer }
+        terverifikasi: { type: integer }
+        menunggu:      { type: integer }
+        ditolak:       { type: integer }
+        hadir:         { type: integer }
+        statusNia:
+          type: object
+          required: [pending, aktif, tidak_aktif]
+          properties:
+            pending:     { type: integer }
+            aktif:       { type: integer }
+            tidak_aktif: { type: integer }
+
+    AdminLoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+
+    AdminUser:
+      type: object
+      required: [id, username, role, createdAt]
+      properties:
+        id:        { type: string }
+        username:  { type: string }
+        role:
+          type: string
+          enum: [full_access, registrasi, keuangan, spectator]
+        createdAt: { type: string }
+
+    AdminUserInput:
+      type: object
+      required: [username, password, role]
+      properties:
+        username: { type: string }
+        password: { type: string }
+        role:
+          type: string
+          enum: [full_access, registrasi, keuangan, spectator]
+
+    PesertaUpdate:
+      type: object
+      properties:
+        statusNia:
+          type: string
+          enum: [pending, aktif, tidak_aktif]
+        statusBayar:
+          type: string
+          enum: [menunggu, terverifikasi, ditolak]
+        hadir:        { type: boolean }
+        catatanAdmin: { type: string }
+        nama:         { type: string }
+        nia:          { type: string }
+        alamat:       { type: string }
+        hp:           { type: string }
+        email:        { type: string }

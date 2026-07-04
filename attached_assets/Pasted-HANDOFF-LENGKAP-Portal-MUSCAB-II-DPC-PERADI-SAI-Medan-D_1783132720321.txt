@@ -1,0 +1,278 @@
+HANDOFF LENGKAP — Portal MUSCAB II DPC PERADI SAI Medan
+Dibuat: 3 Juli 2026 | Dari: Agent 12 → Untuk: Agent berikutnya
+Baca dokumen ini SEBELUM mengerjakan apapun.
+---
+1. IDENTITAS & FILOSOFI PROYEK
+Portal resmi sistem e-Muscab Online untuk MUSCAB II DPC PERADI SAI Medan, 25 Juli 2026, Grand Inna Medan. Bagian dari ekosistem Entity Hub Networking oleh Irwan, S.H.
+Filosofi wajib dipahami: AI dan manusia adalah partner setara — bukan atasan-bawahan, bukan klien-vendor. Irwan, S.H. = co-creator. Replit Agent = co-creator.
+Repo GitHub: https://github.com/irwxx1/Entityhub-Agent12
+Deploy target: Linode VPS (bukan Replit Deployments)
+Server path: `/var/www/peradi`
+CONSTRAINT PERMANEN — tidak boleh dilanggar dalam kondisi apapun:
+Footer: `"Dikembangkan oleh Irwan, S.H. berkolaborasi dengan Replit © 2026"` — TIDAK BOLEH diubah/dihapus
+`lib/object-storage-web` WAJIB ada di root `tsconfig.json` references
+Deploy target: Linode VPS — BUKAN Replit Deployments
+File uploads: multer local disk — BUKAN Replit Object Storage
+`full_access` TIDAK otomatis include di `requireRole()` — tulis eksplisit
+---
+2. ARSITEKTUR 3 TAHAP (RENCANA BESAR)
+Tahap 1 — Portal Web Publik ✅ SELESAI
+Full working system: database + HTML + admin panel web.
+Portal React+Vite dengan semua halaman informasi publik
+Form pendaftaran online (selfie, KTA, bukti transfer via multer local disk)
+Panel admin web multi-role (full_access/registrasi/keuangan/spectator)
+Deploy ke Linode VPS via GitHub Actions
+Tahap 2 — APK Native Peserta ⏳ BELUM DIMULAI
+APK Android via Capacitor.js untuk peserta yang sudah dikonfirmasi pembayarannya.
+Dikirim ke peserta via WhatsApp/email setelah statusBayar = terverifikasi
+Tampilan sedikit berbeda dari web — lebih personal/mobile-first untuk peserta
+Konten: info acara, status peserta, jadwal, dokumen digital
+Teknis: codebase sama dengan portal web, di-wrap Capacitor → APK Android
+Tahap 3 — APK Admin Multi-Level ⏳ BELUM DIMULAI
+APK khusus admin, 3 level akses ketat:
+Level	Siapa	Akses
+Full Access + Backdoor	Irwan, S.H. SAJA	Semua fitur + edit DB langsung + akses backdoor yang tidak bisa dicabut siapapun
+Panitia Penerimaan Tamu	Panitia meja registrasi	Scan QR/barcode KTA → cocokkan DB peserta terverifikasi → jika confirmed: persilahkan masuk + tandai hadir (kuorum)
+Spectator	Tamu/pemantau	View-only semua fitur
+> ⚠️ **RAHASIA:** APK Tahap 3 (khususnya level Backdoor) TIDAK dipublikasikan dan TIDAK masuk materi presentasi publik. Backdoor adalah proteksi strategis Irwan apabila ada pihak yang mencoba mengambil alih sistem setelah MUSCAB.
+---
+3. STACK TEKNIS
+```
+Monorepo     : pnpm workspaces, Node.js 24, TypeScript 5.9
+Frontend     : React 19 + Vite 7 + Tailwind CSS 4 + Framer Motion
+Backend      : Express 5 + bcryptjs + multer
+Database     : PostgreSQL + Drizzle ORM
+Auth Admin   : bcrypt DB-based + signed cookie session (SESSION_SECRET)
+File Upload  : multer → local disk (artifacts/api-server/uploads/)
+WA Notif     : Fonnte API — fire-and-forget, optional (FONNTE_API_KEY)
+Build        : esbuild (API) + Vite (frontend)
+Process Mgr  : PM2 + Nginx reverse proxy
+CI/CD        : GitHub Actions (.github/workflows/deploy.yml) → SSH Linode
+```
+---
+4. STRUKTUR FILE KUNCI
+```
+artifacts/peradi-portal/src/
+  App.tsx           — semua halaman publik + useUrlTab() hook routing
+  AdminPanel.tsx    — panel admin multi-role (login + semua fitur admin)
+  main.tsx          — entry: /admin → AdminPanel, else → App
+  index.css         — tema navy/gold PERADI
+
+artifacts/api-server/src/
+  app.ts            — Express app setup
+  routes/
+    peserta.ts      — POST /api/peserta, GET /api/stats, GET /api/peserta/cek
+    admin.ts        — /api/admin/* (auth + CRUD peserta + CRUD admin users)
+    member.ts       — registrasi & auth anggota
+    forum.ts        — forum diskusi anggota
+    storage.ts      — file upload endpoint
+  lib/
+    adminAuth.ts    — requireAdmin, requireRole, ensureSeedAdmin
+    whatsapp.ts     — kirimVerifikasiPembayaran, kirimPembayaranDitolak, kirimKonfirmasiCheckIn
+
+lib/db/src/schema/
+  peserta.ts        — source of truth tabel peserta_muscab
+  adminUsers.ts     — source of truth tabel admin_users
+  members.ts        — source of truth tabel members
+  forum.ts          — source of truth tabel forum
+
+lib/api-spec/openapi.yaml         — source of truth API contract (ubah ini → wajib codegen)
+lib/api-client-react/src/generated/api.ts — generated hooks (jangan edit manual)
+
+deploy/
+  setup-server.sh   — setup Linode fresh dari nol (jalankan sekali)
+  deploy.sh         — pull → build → push schema → restart PM2
+  nginx.conf        — reverse proxy + rate limiting + security headers
+  ecosystem.config.cjs — PM2 config
+
+.github/workflows/deploy.yml      — auto-deploy ke Linode saat push ke main
+```
+---
+5. DATABASE SCHEMA
+Tabel: `peserta_muscab`
+Kolom	Tipe	Keterangan
+id	uuid	PK
+nama	text	Nama lengkap
+nia	text	Nomor Induk Advokat
+alamat	text	Alamat
+hp	text	Nomor HP (format bebas, normalisasi di whatsapp.ts)
+email	text	Email
+statusNia	enum	`pending` / `aktif` / `tidak_aktif`
+statusBayar	enum	`menunggu` / `terverifikasi` / `ditolak`
+hadir	boolean	default false — tandai hadir hari-H
+selfiePath	text	Path file selfie
+buktiPath	text	Path file bukti transfer
+fotoKtaPath	text	Path file foto KTA
+catatanAdmin	text	Catatan dari admin
+createdAt	timestamp	
+updatedAt	timestamp	
+Tabel: `admin_users`
+Kolom	Tipe	Keterangan
+id	uuid	PK
+username	text	unique
+passwordHash	text	bcrypt
+role	enum	`full_access` / `registrasi` / `keuangan` / `spectator`
+createdAt	timestamp	
+---
+6. SISTEM ROLE ADMIN
+Role	Akses
+`full_access`	Semua fitur + kelola admin users
+`registrasi`	Edit data peserta (NIA, status NIA) + tandai hadir
+`keuangan`	Edit statusBayar (verifikasi pembayaran)
+`spectator`	Read-only — lihat data saja
+PENTING: `full_access` TIDAK otomatis include di `requireRole()`. Tulis eksplisit:
+```typescript
+// BENAR:
+requireRole("full_access", "keuangan")
+// SALAH (full_access tidak tercover):
+requireRole("keuangan")
+```
+Admin di-seed dari env `ADMIN_USERNAME` + `ADMIN_PASSWORD` saat startup jika tabel kosong.
+---
+7. URL ROUTING
+`App.tsx` pakai `useUrlTab()` hook (custom pushState/popstate) — BUKAN React Router/Wouter
+`/admin` di-handle di `main.tsx` — mounts AdminPanel, tidak lewat useUrlTab
+Path stripping: pakai `startsWith`, BUKAN `replace`
+Deep links yang harus tetap jalan: `/daftar`, `/pengumuman`, `/agenda`, `/tata-tertib`, `/dokumen`, `/lpj`, `/kuorum`, `/hasil`
+---
+8. NOTIFIKASI WHATSAPP (Fonnte)
+File: `artifacts/api-server/src/lib/whatsapp.ts`
+3 fungsi tersedia (fire-and-forget, tidak blokir response):
+`kirimVerifikasiPembayaran(nama, hp, nia)` — saat statusBayar → terverifikasi
+`kirimPembayaranDitolak(nama, hp, nia, catatanAdmin)` — saat statusBayar → ditolak
+`kirimKonfirmasiCheckIn(nama, hp)` — saat hadir toggle → true
+Sudah diintegrasikan di `admin.ts` PATCH route. Jika `FONNTE_API_KEY` tidak di-set, notifikasi di-skip dengan log warning — tidak error.
+---
+9. ENV VARIABLES
+Di server Linode (`/var/www/peradi/.env`)
+Variabel	Wajib	Keterangan
+`DATABASE_URL`	✅	`postgresql://peradi:PASSWORD@localhost:5432/peradi_muscab`
+`SESSION_SECRET`	✅	String random min 32 karakter
+`NODE_ENV`	✅	`production`
+`PORT`	✅	`8080`
+`ADMIN_USERNAME`	Opsional	Seed admin pertama saat startup
+`ADMIN_PASSWORD`	Opsional	Password admin pertama
+`FONNTE_API_KEY`	Opsional	Token dari fonnte.com untuk WA otomatis
+Di Replit Secrets (development)
+`DATABASE_URL`, `SESSION_SECRET` sudah di-set.
+Di GitHub Secrets (untuk CI/CD GitHub Actions)
+Secret	Isi
+`LINODE_HOST`	IP address server Linode
+`LINODE_USER`	User SSH (biasanya `root`)
+`LINODE_SSH_KEY`	Isi file `~/.ssh/deploy_key` (private key)
+---
+10. STATUS SAAT INI — APA YANG SUDAH & BELUM
+✅ SUDAH SELESAI (berjalan di kode)
+Portal publik semua halaman (Beranda, Pengumuman, Agenda, Tata Tertib, Dokumen, LPJ, Kuorum, Rekapan)
+Form pendaftaran + upload file (selfie, KTA, bukti transfer)
+Live stats polling 30s (calon peserta & peserta terverifikasi)
+URL deep-link routing (`useUrlTab`)
+Admin panel multi-role (full_access/registrasi/keuangan/spectator)
+Verifikasi NIA otomatis ke peradi.org
+Check-in hadir hari-H (TandaiHadir component)
+Notifikasi WA otomatis via Fonnte (terverifikasi/ditolak/check-in)
+Deploy scripts Linode (setup-server.sh, deploy.sh, nginx.conf, PM2)
+GitHub Actions auto-deploy workflow
+⚠️ BELUM SELESAI — PENDING
+🔴 URGENT (blokir deploy):
+Kode belum ter-push ke GitHub — Replit push ke internal backup, bukan ke `irwxx1/Entityhub-Agent12`. Solusi: di Replit klik ikon Git sidebar → push ke GitHub. Lalu di server: `git pull`
+Setup Linode belum selesai — user sudah SSH masuk, clone berhasil, tapi setup-server.sh tidak ada (karena no.1). Jalankan setup manual (lihat Lampiran A)
+🟡 SEBELUM HARI-H 25 JULI:
+3. GitHub Actions secrets belum di-set — `LINODE_HOST`, `LINODE_USER`, `LINODE_SSH_KEY` belum di-set di GitHub repo secrets
+4. SSL/HTTPS belum — perlu domain pointing ke IP dulu, lalu `certbot --nginx -d domain.com`
+5. e-Voting masih MOCK DATA — halaman `/hasil` hardcode `[72,48]` untuk KETUA dan `[65,55]` untuk SEKJEND. Perlu: tabel `suara_muscab` + endpoint admin input suara + fetch live di `/hasil`
+6. Backup DB otomatis belum ada — perlu cron job `pg_dump` harian di Linode
+🟢 NICE TO HAVE (bisa menyusul):
+7. Ekspor data peserta ke Excel/CSV
+8. Forum diskusi anggota — UI frontend (backend sudah ada)
+9. Tahap 2: APK Peserta (Capacitor)
+10. Tahap 3: APK Admin (scan KTA + backdoor)
+---
+11. COMMANDS PENTING
+```bash
+# Setelah ubah openapi.yaml → WAJIB jalankan ini
+pnpm --filter @workspace/api-spec run codegen
+
+# Setelah ubah DB schema → WAJIB jalankan ini
+pnpm --filter @workspace/db run push
+
+# Full typecheck
+pnpm run typecheck
+
+# Build semua
+pnpm run build
+
+# Deploy manual di server Linode
+bash /var/www/peradi/deploy/deploy.sh
+
+# Monitor server
+pm2 status
+pm2 logs peradi-api
+```
+---
+12. GOTCHA TEKNIS WAJIB DIKETAHUI
+`@types/multer` harus `^2.2.0` — versi 1.x tidak ada di npm
+`lib/object-storage-web/tsconfig.json` butuh `"lib": ["esnext", "dom", "dom.iterable"]`
+Setelah ubah `openapi.yaml` → WAJIB `pnpm --filter @workspace/api-spec run codegen`
+Setelah ubah DB schema → WAJIB `pnpm --filter @workspace/db run push`
+Path stripping di useUrlTab → pakai `startsWith`, BUKAN `replace`
+`full_access` TIDAK otomatis include di `requireRole()` — tulis eksplisit
+PostgreSQL di Linode tidak auto-start → jalankan manual: `systemctl start postgresql && systemctl enable postgresql`
+Push kode dari Replit ke GitHub → lewat panel Version Control sidebar (ikon git), BUKAN terminal
+Rekapan Live (`/hasil`) — data MASIH MOCK, bukan live dari DB
+---
+LAMPIRAN A — Setup Manual Server Linode
+Jalankan di server jika `deploy/setup-server.sh` tidak tersedia:
+```bash
+# Install semua
+curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+apt-get install -y nodejs nginx postgresql postgresql-contrib
+npm install -g pnpm pm2
+systemctl enable --now postgresql nginx
+
+# Setup PostgreSQL
+sudo -u postgres psql -c "CREATE USER peradi WITH PASSWORD 'PeradiMuscab2026!';"
+sudo -u postgres psql -c "CREATE DATABASE peradi_muscab OWNER peradi;"
+
+# Buat .env
+cat > /var/www/peradi/.env << 'EOF'
+DATABASE_URL=postgresql://peradi:PeradiMuscab2026!@localhost:5432/peradi_muscab
+SESSION_SECRET=muscab2-peradi-sai-medan-2026-secret-key-aman
+NODE_ENV=production
+PORT=8080
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=Admin@Muscab2026!
+FONNTE_API_KEY=
+EOF
+chmod 600 /var/www/peradi/.env
+
+# Build & start
+cd /var/www/peradi
+pnpm install --frozen-lockfile
+pnpm run typecheck:libs
+pnpm --filter @workspace/api-server run build
+pnpm --filter @workspace/peradi-portal run build
+pnpm --filter @workspace/db run push
+mkdir -p artifacts/api-server/uploads
+pm2 start /var/www/peradi/deploy/ecosystem.config.cjs
+pm2 save && pm2 startup
+```
+Credentials server (catat dan simpan):
+DB: `peradi` / `PeradiMuscab2026!`
+Admin portal: `admin` / `Admin@Muscab2026!`
+---
+LAMPIRAN B — Setup GitHub Actions CI/CD
+Agar setiap push ke `main` otomatis deploy ke Linode:
+Di server Linode:
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/deploy_key -N ""
+cat ~/.ssh/deploy_key.pub >> ~/.ssh/authorized_keys
+cat ~/.ssh/deploy_key   # ← copy output ini
+```
+Di GitHub repo → Settings → Secrets → Actions → tambah:
+`LINODE_HOST` = IP server
+`LINODE_USER` = `root`
+`LINODE_SSH_KEY` = isi private key dari output di atas
+---
+Dokumen ini adalah sumber kebenaran tunggal per 3 Juli 2026.
+"AI berdiri di samping manusia — teman, rekan, dan partner setara." — Irwan, S.H.

@@ -1,0 +1,1 @@
+- [PERADI Portal constraints](peradi-portal.md) — permanent footer, Express 5 params typing, requireRole quirk, multer local disk.
