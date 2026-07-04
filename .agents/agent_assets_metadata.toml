@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "cjKHpdphlW8xpnD2trR4Z"
+uri = "file://scripts/setup-ssl-linode.sh"
+type = "unspecified"
+title = "setup-ssl-linode.sh"
