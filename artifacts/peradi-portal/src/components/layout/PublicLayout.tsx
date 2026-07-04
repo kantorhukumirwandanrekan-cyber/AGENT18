@@ -91,13 +91,25 @@ export default function PublicLayout({ currentTab, setTab, children }: PublicLay
       <footer className="bg-primary text-primary-foreground pt-10 pb-6 border-t-4 border-accent">
         <div className="container mx-auto px-4 text-center">
 
-          {/* Logo banner footer */}
-          <div className="flex justify-center mb-6">
-            <img
-              src="/logo-suara-advokat.png"
-              alt="PERADI SAI — Suara Advokat Indonesia"
-              className="h-20 w-auto object-contain rounded-lg opacity-90"
-            />
+          {/* Org identity block */}
+          <div className="flex flex-col items-center gap-3 mb-6">
+            <div className="flex items-center gap-4">
+              <img
+                src="/logo-peradi-icon.png"
+                alt="PERADI SAI"
+                className="h-14 w-14 object-contain"
+              />
+              <div className="text-left leading-tight">
+                <p className="text-accent font-black text-xl tracking-widest uppercase">PERADI SAI</p>
+                <p className="text-white/90 font-bold text-base tracking-wide">Suara Advokat Indonesia</p>
+                <p className="text-white/45 text-[11px] tracking-widest uppercase mt-0.5">Indonesian Advocates Alliance</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 mt-1">
+              <span className="h-px w-16 bg-accent/40" />
+              <p className="text-accent/80 text-xs font-semibold tracking-[0.2em] uppercase">DPC Medan</p>
+              <span className="h-px w-16 bg-accent/40" />
+            </div>
           </div>
 
           <div className="space-y-1.5 border-t border-white/10 pt-5">
