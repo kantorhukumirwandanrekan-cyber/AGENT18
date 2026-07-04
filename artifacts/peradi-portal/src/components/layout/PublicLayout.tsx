@@ -91,12 +91,12 @@ export default function PublicLayout({ currentTab, setTab, children }: PublicLay
       <footer className="bg-primary text-primary-foreground pt-10 pb-6 border-t-4 border-accent">
         <div className="container mx-auto px-4 text-center">
 
-          {/* Full logo in footer */}
+          {/* Logo banner footer */}
           <div className="flex justify-center mb-6">
             <img
-              src="/logo-peradi.png"
-              alt="PERADI SAI"
-              className="h-16 w-auto object-contain brightness-0 invert opacity-85"
+              src="/logo-suara-advokat.png"
+              alt="PERADI SAI — Suara Advokat Indonesia"
+              className="h-20 w-auto object-contain rounded-lg opacity-90"
             />
           </div>
 
