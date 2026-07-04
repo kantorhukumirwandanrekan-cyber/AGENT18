@@ -10,7 +10,8 @@ import {
   UserCheck,
   ShieldAlert,
   LogOut,
-  ChevronLeft
+  ChevronLeft,
+  BarChart3
 } from "lucide-react";
 
 interface AdminLayoutProps {
@@ -64,6 +65,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   if (user?.role === "full_access") {
+    navItems.push({ path: "/admin/suara", label: "Hasil Pemilihan", icon: BarChart3 });
     navItems.push({ path: "/admin/users", label: "Manajemen Admin", icon: ShieldAlert });
   }
 

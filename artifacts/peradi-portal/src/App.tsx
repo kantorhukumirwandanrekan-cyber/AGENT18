@@ -37,7 +37,7 @@ function AppContent() {
       case '/dokumen': return <Dokumen setTab={setTab} />;
       case '/lpj': return <Lpj setTab={setTab} />;
       case '/kuorum': return <Kuorum setTab={setTab} />;
-      case '/hasil': return <Hasil setTab={setTab} />;
+      case '/hasil': return <Hasil />;
       default: return <Home setTab={setTab} />;
     }
   };

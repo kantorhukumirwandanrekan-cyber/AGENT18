@@ -27,11 +27,15 @@ import type {
   CekPesertaParams,
   CekPesertaResult,
   DaftarPesertaInput,
+  HasilPosisi,
   HealthStatus,
   ListPesertaParams,
   Peserta,
   PesertaUpdate,
-  Stats
+  Stats,
+  SuaraMuscab,
+  SuaraMuscabInput,
+  SuaraMuscabUpdate
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1188,5 +1192,370 @@ export const useDeleteAdminUser = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteAdminUserMutationOptions(options));
+    }
+
+export const getGetHasilPemilihanUrl = () => {
+
+
+
+
+  return `/api/hasil-pemilihan`
+}
+
+/**
+ * @summary Hasil pemilihan publik (live, grouped by posisi)
+ */
+export const getHasilPemilihan = async ( options?: RequestInit): Promise<HasilPosisi[]> => {
+
+  return customFetch<HasilPosisi[]>(getGetHasilPemilihanUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetHasilPemilihanQueryKey = () => {
+    return [
+    `/api/hasil-pemilihan`
+    ] as const;
+    }
+
+
+export const getGetHasilPemilihanQueryOptions = <TData = Awaited<ReturnType<typeof getHasilPemilihan>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getHasilPemilihan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHasilPemilihanQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHasilPemilihan>>> = ({ signal }) => getHasilPemilihan({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHasilPemilihan>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetHasilPemilihanQueryResult = NonNullable<Awaited<ReturnType<typeof getHasilPemilihan>>>
+export type GetHasilPemilihanQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Hasil pemilihan publik (live, grouped by posisi)
+ */
+
+export function useGetHasilPemilihan<TData = Awaited<ReturnType<typeof getHasilPemilihan>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getHasilPemilihan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetHasilPemilihanQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminSuaraUrl = () => {
+
+
+
+
+  return `/api/admin/suara`
+}
+
+/**
+ * @summary Semua data suara (admin, full_access)
+ */
+export const getAdminSuara = async ( options?: RequestInit): Promise<SuaraMuscab[]> => {
+
+  return customFetch<SuaraMuscab[]>(getGetAdminSuaraUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSuaraQueryKey = () => {
+    return [
+    `/api/admin/suara`
+    ] as const;
+    }
+
+
+export const getGetAdminSuaraQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSuara>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSuara>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSuaraQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSuara>>> = ({ signal }) => getAdminSuara({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSuara>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminSuaraQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSuara>>>
+export type GetAdminSuaraQueryError = ErrorType<void>
+
+
+/**
+ * @summary Semua data suara (admin, full_access)
+ */
+
+export function useGetAdminSuara<TData = Awaited<ReturnType<typeof getAdminSuara>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSuara>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminSuaraQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateSuaraUrl = () => {
+
+
+
+
+  return `/api/admin/suara`
+}
+
+/**
+ * @summary Tambah calon baru dengan suara awal 0
+ */
+export const createSuara = async (suaraMuscabInput: SuaraMuscabInput, options?: RequestInit): Promise<SuaraMuscab> => {
+
+  return customFetch<SuaraMuscab>(getCreateSuaraUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(suaraMuscabInput)
+  }
+);}
+
+
+
+
+export const getCreateSuaraMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSuara>>, TError,{data: BodyType<SuaraMuscabInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSuara>>, TError,{data: BodyType<SuaraMuscabInput>}, TContext> => {
+
+const mutationKey = ['createSuara'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSuara>>, {data: BodyType<SuaraMuscabInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSuara(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSuaraMutationResult = NonNullable<Awaited<ReturnType<typeof createSuara>>>
+    export type CreateSuaraMutationBody = BodyType<SuaraMuscabInput>
+    export type CreateSuaraMutationError = ErrorType<void>
+
+    /**
+ * @summary Tambah calon baru dengan suara awal 0
+ */
+export const useCreateSuara = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSuara>>, TError,{data: BodyType<SuaraMuscabInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSuara>>,
+        TError,
+        {data: BodyType<SuaraMuscabInput>},
+        TContext
+      > => {
+      return useMutation(getCreateSuaraMutationOptions(options));
+    }
+
+export const getUpdateSuaraUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/suara/${id}`
+}
+
+/**
+ * @summary Update jumlah suara (full_access saja)
+ */
+export const updateSuara = async (id: string,
+    suaraMuscabUpdate: SuaraMuscabUpdate, options?: RequestInit): Promise<SuaraMuscab> => {
+
+  return customFetch<SuaraMuscab>(getUpdateSuaraUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(suaraMuscabUpdate)
+  }
+);}
+
+
+
+
+export const getUpdateSuaraMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSuara>>, TError,{id: string;data: BodyType<SuaraMuscabUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSuara>>, TError,{id: string;data: BodyType<SuaraMuscabUpdate>}, TContext> => {
+
+const mutationKey = ['updateSuara'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSuara>>, {id: string;data: BodyType<SuaraMuscabUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSuara(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSuaraMutationResult = NonNullable<Awaited<ReturnType<typeof updateSuara>>>
+    export type UpdateSuaraMutationBody = BodyType<SuaraMuscabUpdate>
+    export type UpdateSuaraMutationError = ErrorType<void>
+
+    /**
+ * @summary Update jumlah suara (full_access saja)
+ */
+export const useUpdateSuara = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSuara>>, TError,{id: string;data: BodyType<SuaraMuscabUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSuara>>,
+        TError,
+        {id: string;data: BodyType<SuaraMuscabUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateSuaraMutationOptions(options));
+    }
+
+export const getDeleteSuaraUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/suara/${id}`
+}
+
+/**
+ * @summary Hapus calon (full_access saja)
+ */
+export const deleteSuara = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteSuaraUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteSuaraMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSuara>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSuara>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteSuara'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSuara>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSuara(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSuaraMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSuara>>>
+
+    export type DeleteSuaraMutationError = ErrorType<void>
+
+    /**
+ * @summary Hapus calon (full_access saja)
+ */
+export const useDeleteSuara = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSuara>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSuara>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteSuaraMutationOptions(options));
     }
 

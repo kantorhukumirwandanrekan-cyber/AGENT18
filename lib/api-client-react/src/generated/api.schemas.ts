@@ -162,6 +162,55 @@ export interface PesertaUpdate {
   email?: string;
 }
 
+export interface SuaraMuscab {
+  id: string;
+  posisi: string;
+  nomorUrut: number;
+  namaCalon: string;
+  jumlahSuara: number;
+  updatedAt: string;
+}
+
+export type PosisiEnum = typeof PosisiEnum[keyof typeof PosisiEnum];
+
+
+export const PosisiEnum = {
+  ketua_dpc: 'ketua_dpc',
+  sekretaris_cabang: 'sekretaris_cabang',
+  bendahara: 'bendahara',
+} as const;
+
+export interface SuaraMuscabInput {
+  posisi: PosisiEnum;
+  /** @minimum 1 */
+  nomorUrut: number;
+  /** @minLength 1 */
+  namaCalon: string;
+  /** @minimum 0 */
+  jumlahSuara?: number;
+}
+
+export interface SuaraMuscabUpdate {
+  /** @minimum 0 */
+  jumlahSuara: number;
+  /** @minLength 1 */
+  namaCalon?: string;
+}
+
+export interface HasilCalon {
+  id: string;
+  nomorUrut: number;
+  namaCalon: string;
+  jumlahSuara: number;
+  persen: number;
+}
+
+export interface HasilPosisi {
+  posisi: string;
+  totalSuara: number;
+  calon: HasilCalon[];
+}
+
 export type CekPesertaParams = {
 nia?: string;
 hp?: string;

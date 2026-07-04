@@ -267,3 +267,97 @@ export const DeleteAdminUserParams = zod.object({
 export const DeleteAdminUserResponse = zod.unknown()
 
 
+/**
+ * @summary Hasil pemilihan publik (live, grouped by posisi)
+ */
+export const GetHasilPemilihanResponseItem = zod.object({
+  "posisi": zod.string(),
+  "totalSuara": zod.number(),
+  "calon": zod.array(zod.object({
+  "id": zod.string(),
+  "nomorUrut": zod.number(),
+  "namaCalon": zod.string(),
+  "jumlahSuara": zod.number(),
+  "persen": zod.number()
+}))
+})
+export const GetHasilPemilihanResponse = zod.array(GetHasilPemilihanResponseItem)
+
+
+/**
+ * @summary Semua data suara (admin, full_access)
+ */
+export const GetAdminSuaraResponseItem = zod.object({
+  "id": zod.string(),
+  "posisi": zod.string(),
+  "nomorUrut": zod.number(),
+  "namaCalon": zod.string(),
+  "jumlahSuara": zod.number(),
+  "updatedAt": zod.string()
+})
+export const GetAdminSuaraResponse = zod.array(GetAdminSuaraResponseItem)
+
+
+/**
+ * @summary Tambah calon baru dengan suara awal 0
+ */
+
+
+export const createSuaraBodyJumlahSuaraMin = 0;
+
+
+
+export const CreateSuaraBody = zod.object({
+  "posisi": zod.enum(['ketua_dpc', 'sekretaris_cabang', 'bendahara']),
+  "nomorUrut": zod.number().min(1),
+  "namaCalon": zod.string().min(1),
+  "jumlahSuara": zod.number().min(createSuaraBodyJumlahSuaraMin).optional()
+})
+
+export const CreateSuaraResponse = zod.object({
+  "id": zod.string(),
+  "posisi": zod.string(),
+  "nomorUrut": zod.number(),
+  "namaCalon": zod.string(),
+  "jumlahSuara": zod.number(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Update jumlah suara (full_access saja)
+ */
+export const UpdateSuaraParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateSuaraBodyJumlahSuaraMin = 0;
+
+
+
+
+export const UpdateSuaraBody = zod.object({
+  "jumlahSuara": zod.number().min(updateSuaraBodyJumlahSuaraMin),
+  "namaCalon": zod.string().min(1).optional()
+})
+
+export const UpdateSuaraResponse = zod.object({
+  "id": zod.string(),
+  "posisi": zod.string(),
+  "nomorUrut": zod.number(),
+  "namaCalon": zod.string(),
+  "jumlahSuara": zod.number(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Hapus calon (full_access saja)
+ */
+export const DeleteSuaraParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteSuaraResponse = zod.unknown()
+
+

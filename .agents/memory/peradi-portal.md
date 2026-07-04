@@ -53,9 +53,14 @@ CORS origin allowlist is built from `REPLIT_DOMAINS` env var in production. Cook
 
 **Why:** Hardcoded fallback passwords are a trivial credential-compromise vector.
 
+## e-Voting (suara_muscab) — live as of 4 July 2026
+
+Table `suara_muscab` with unique constraint on `(posisi, nomor_urut)`. Posisi enum: `ketua_dpc | sekretaris_cabang | bendahara`. Endpoints: `GET /api/hasil-pemilihan` (public, grouped), `GET|POST|PUT|DELETE /api/admin/suara` (full_access only). Admin panel at `/admin/suara`. Public `/hasil` page polls live every 15s.
+
+**Why unique constraint matters:** Duplicate nomor_urut per posisi would corrupt public result grouping.
+
 ## Pending items (as of 4 July 2026)
 
-- e-Voting still MOCK DATA — `/hasil` hardcodes vote counts. Needs `suara_muscab` table + admin endpoint + live fetch.
-- SSL/HTTPS not configured — needs domain + `certbot --nginx -d domain.com`.
+- SSL/HTTPS not configured — needs domain + `certbot --nginx -d emuscab.entityhub.web.id` on Linode VPS (104.64.219.186).
 - Automated DB backup not set up — needs `pg_dump` cron job.
-- Code not yet pushed to GitHub push target (`irwxx1/Entityhub-Agent12`).
+- ADMIN_USERNAME env var set ✅, ADMIN_PASSWORD set ✅.

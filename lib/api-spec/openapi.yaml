@@ -310,6 +310,105 @@ paths:
         "403":
           description: Tidak punya akses
 
+  # ─── HASIL PEMILIHAN (PUBLIC) ────────────────────────────────────────────────
+
+  /hasil-pemilihan:
+    get:
+      operationId: getHasilPemilihan
+      tags: [stats]
+      summary: Hasil pemilihan publik (live, grouped by posisi)
+      responses:
+        "200":
+          description: Hasil pemilihan
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HasilPosisi"
+
+  # ─── ADMIN SUARA ─────────────────────────────────────────────────────────────
+
+  /admin/suara:
+    get:
+      operationId: getAdminSuara
+      tags: [admin]
+      summary: Semua data suara (admin, full_access)
+      responses:
+        "200":
+          description: Data suara
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SuaraMuscab"
+        "403":
+          description: Tidak punya akses
+
+    post:
+      operationId: createSuara
+      tags: [admin]
+      summary: Tambah calon baru dengan suara awal 0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuaraMuscabInput"
+      responses:
+        "201":
+          description: Calon ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuaraMuscab"
+        "403":
+          description: Tidak punya akses
+
+  /admin/suara/{id}:
+    put:
+      operationId: updateSuara
+      tags: [admin]
+      summary: Update jumlah suara (full_access saja)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuaraMuscabUpdate"
+      responses:
+        "200":
+          description: Suara diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuaraMuscab"
+        "403":
+          description: Tidak punya akses
+        "404":
+          description: Tidak ditemukan
+
+    delete:
+      operationId: deleteSuara
+      tags: [admin]
+      summary: Hapus calon (full_access saja)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Dihapus
+        "403":
+          description: Tidak punya akses
+
 components:
   schemas:
     HealthStatus:
@@ -433,3 +532,62 @@ components:
         alamat:       { type: string }
         hp:           { type: string }
         email:        { type: string }
+
+    SuaraMuscab:
+      type: object
+      required: [id, posisi, nomorUrut, namaCalon, jumlahSuara, updatedAt]
+      properties:
+        id:           { type: string }
+        posisi:       { type: string }
+        nomorUrut:    { type: integer }
+        namaCalon:    { type: string }
+        jumlahSuara:  { type: integer }
+        updatedAt:    { type: string }
+
+    PosisiEnum:
+      type: string
+      enum: [ketua_dpc, sekretaris_cabang, bendahara]
+
+    SuaraMuscabInput:
+      type: object
+      required: [posisi, nomorUrut, namaCalon]
+      properties:
+        posisi:
+          $ref: "#/components/schemas/PosisiEnum"
+        nomorUrut:
+          type: integer
+          minimum: 1
+        namaCalon: { type: string, minLength: 1 }
+        jumlahSuara:
+          type: integer
+          minimum: 0
+
+    SuaraMuscabUpdate:
+      type: object
+      required: [jumlahSuara]
+      properties:
+        jumlahSuara:
+          type: integer
+          minimum: 0
+        namaCalon: { type: string, minLength: 1 }
+
+    HasilCalon:
+      type: object
+      required: [id, nomorUrut, namaCalon, jumlahSuara, persen]
+      properties:
+        id:          { type: string }
+        nomorUrut:   { type: integer }
+        namaCalon:   { type: string }
+        jumlahSuara: { type: integer }
+        persen:      { type: number }
+
+    HasilPosisi:
+      type: object
+      required: [posisi, totalSuara, calon]
+      properties:
+        posisi:     { type: string }
+        totalSuara: { type: integer }
+        calon:
+          type: array
+          items:
+            $ref: "#/components/schemas/HasilCalon"

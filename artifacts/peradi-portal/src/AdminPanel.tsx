@@ -6,6 +6,7 @@ import PesertaList from "./pages/admin/PesertaList";
 import PesertaDetail from "./pages/admin/PesertaDetail";
 import AdminUsers from "./pages/admin/AdminUsers";
 import CheckIn from "./pages/admin/CheckIn";
+import Suara from "./pages/admin/Suara";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 
@@ -30,6 +31,7 @@ export default function AdminPanel() {
             <Route path="/admin/peserta/:id" component={PesertaDetail} />
             <Route path="/admin/users" component={AdminUsers} />
             <Route path="/admin/checkin" component={CheckIn} />
+            <Route path="/admin/suara" component={Suara} />
             <Route>
               <div className="p-8 text-center">404 - Halaman Admin Tidak Ditemukan</div>
             </Route>
